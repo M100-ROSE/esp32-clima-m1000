@@ -1,0 +1,15 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar e rodar testes C++
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -o clima_test tests/test_clima.cpp
+          ./clima_test
