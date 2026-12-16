@@ -18,6 +18,7 @@ const int PINO_BUZZER = 5;
 const unsigned long INTERVALO_MS = 5000;
 
 clima::FiltroLeitura filtro(5);
+clima::HistoricoClima historico(10);
 unsigned long ultimoMs = 0;
 
 // Com a biblioteca Adafruit instalada, descomente o bloco e apague o retorno de demo:
@@ -63,7 +64,15 @@ void loop() {
         ultimoMs = agora;
         clima::Leitura filtrada = filtro.filtrar(lerSensor());
         if (filtrada.valida) {
+            historico.adicionar(filtrada);
+            // resumo() já traz sensação (índiceCalorC) e ponto de orvalho (pontoOrvalhoC).
             Serial.println(clima::resumo(filtrada).c_str());
+            std::string linhaHistorico =
+                "historico mediaTemp " + std::to_string(historico.mediaTemperatura()) +
+                "C mediaUmidade " + std::to_string(historico.mediaUmidade()) +
+                "% tendencia " + std::to_string(historico.tendencia()) + "C " +
+                clima::nomeTendencia(historico.tendenciaClassificada());
+            Serial.println(linhaHistorico.c_str());
         } else {
             Serial.println("Leitura invalida do sensor!");
         }

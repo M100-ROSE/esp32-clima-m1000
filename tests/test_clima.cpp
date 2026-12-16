@@ -70,6 +70,71 @@ int main() {
     CHECK(r.find("NORMAL") != std::string::npos, "resumo contem o nivel de alerta");
     CHECK(nomeNivel(NivelAlerta::Atencao) == "ATENCAO", "nome do nivel ATENCAO");
 
+    // --- Novidades: indice de calor (Rothfusz), orvalho (NaN se invalido) e HistoricoClima ---
+    // Rothfusz: 32C/70% = 40,4C pela regressao; tabelas de referencia arredondam ~40,9C.
+    CHECK(perto(indiceCalorC(32.0, 70.0), 40.9, 1.0), "indice calor 32C/70% ~ 40.9C (tabela)");
+    CHECK(perto(indiceCalorC(32.0, 70.0), 40.4, 0.3), "indice calor 32C/70% = 40.4C (Rothfusz)");
+    CHECK(perto(indiceCalorC(32.0, 30.0), 32.0, 0.001), "indice calor umidade <40% = T");
+    CHECK(perto(indiceCalorC(25.0, 80.0), 25.0, 0.001), "indice calor temp baixa = T");
+    CHECK(perto(sensacaoTermica(32.0, 70.0), indiceCalorC(32.0, 70.0), 0.001),
+          "sensacaoTermica = indiceCalorC (compat)");
+    CHECK(indiceCalorC(32.0, 70.0) > indiceCalorC(32.0, 40.0), "indice calor sobe com umidade");
+    CHECK(std::isnan(indiceCalorC(NAN, 70.0)), "indice calor NaN = NaN");
+
+    CHECK(perto(pontoOrvalhoC(25.0, 50.0), 13.9, 0.3), "orvalhoC 25C/50% ~ 13.9C");
+    CHECK(perto(pontoOrvalhoC(25.0, 100.0), 25.0, 0.001), "orvalhoC saturado = T");
+    CHECK(std::isnan(pontoOrvalhoC(25.0, 0.0)), "orvalho umidade 0 = NaN");
+    CHECK(std::isnan(pontoOrvalhoC(25.0, 110.0)), "orvalho umidade >100 = NaN");
+    CHECK(perto(pontoOrvalho(25.0, 60.0), pontoOrvalhoC(25.0, 60.0), 0.001),
+          "pontoOrvalho = pontoOrvalhoC (compat)");
+
+    HistoricoClima subindo(4);
+    subindo.adicionar(Leitura{20.0, 50.0, 0.0, true});
+    subindo.adicionar(21.0, 52.0);  // overload temperatura/umidade
+    subindo.adicionar(Leitura{22.0, 54.0, 0.0, true});
+    subindo.adicionar(23.0, 56.0);
+    CHECK(perto(subindo.mediaTemperatura(), 21.5, 0.001), "historico media temperatura");
+    CHECK(perto(subindo.mediaUmidade(), 53.0, 0.001), "historico media umidade");
+    CHECK(perto(subindo.tendencia(), 2.0, 0.001), "historico tendencia serie crescente");
+    CHECK(subindo.tendenciaClassificada() == Tendencia::Aquecendo && subindo.aquecendo(),
+          "historico aquecendo");
+    CHECK(nomeTendencia(Tendencia::Aquecendo) == "AQUECENDO", "nome tendencia AQUECENDO");
+
+    HistoricoClima caindo(4);
+    caindo.adicionar(26.0, 60.0);
+    caindo.adicionar(24.0, 60.0);
+    caindo.adicionar(22.0, 60.0);
+    caindo.adicionar(20.0, 60.0);
+    CHECK(perto(caindo.tendencia(), -4.0, 0.001), "historico tendencia serie decrescente");
+    CHECK(caindo.tendenciaClassificada() == Tendencia::Esfriando && caindo.esfriando(),
+          "historico esfriando");
+
+    HistoricoClima estavel(4);
+    for (int i = 0; i < 4; ++i) estavel.adicionar(22.0, 50.0);
+    CHECK(perto(estavel.tendencia(), 0.0, 0.001) &&
+              estavel.tendenciaClassificada() == Tendencia::Estavel && !estavel.aquecendo() &&
+              !estavel.esfriando(),
+          "historico estavel");
+
+    HistoricoClima janelaHist(3);
+    janelaHist.adicionar(20.0, 50.0);
+    janelaHist.adicionar(21.0, 50.0);
+    janelaHist.adicionar(22.0, 50.0);
+    janelaHist.adicionar(23.0, 50.0);  // janela desliza: sai o 20
+    CHECK(janelaHist.tamanho() == 3 && perto(janelaHist.mediaTemperatura(), 22.0, 0.001),
+          "historico janela deslizante");
+
+    HistoricoClima vazio(5);
+    CHECK(vazio.tamanho() == 0 && perto(vazio.mediaTemperatura(), 0.0, 0.001) &&
+              perto(vazio.tendencia(), 0.0, 0.001) &&
+              vazio.tendenciaClassificada() == Tendencia::Estavel && !vazio.aquecendo(),
+          "historico vazio = 0/estavel");
+
+    subindo.adicionar(Leitura{NAN, 50.0, 0.0, true});
+    subindo.adicionar(Leitura{99.0, 50.0, 0.0, false});
+    CHECK(subindo.tamanho() == 4 && perto(subindo.mediaTemperatura(), 21.5, 0.001),
+          "historico ignora leitura invalida");
+
     std::cout << "\n" << (total - falhas) << "/" << total << " testes passaram.\n";
     return falhas == 0 ? 0 : 1;
 }
