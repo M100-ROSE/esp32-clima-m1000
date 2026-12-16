@@ -19,6 +19,32 @@ g++ -std=c++17 -O2 -Wall -o clima_test tests/test_clima.cpp && ./clima_test
 
 No Windows com MinGW: `g++ -std=c++17 -O2 -Wall -o clima_test.exe tests/test_clima.cpp` e rode o `.exe`.
 
+Saída real dos testes no host (Windows/MinGW):
+
+```
+ok: sensacao abaixo de 26C = T
+ok: sensacao em dia abafado > 35C
+ok: orvalho 25C/60% ~ 16.7C
+ok: orvalho sobe com umidade
+ok: conforto ameno
+ok: conforto abafado
+ok: conforto frio
+ok: alerta normal em dia ameno
+ok: alerta critico no calor extremo
+ok: alerta atencao em ar seco
+ok: sensor falho = critico
+ok: media movel simples
+ok: media movel desliza janela
+ok: media movel respeita janela
+ok: filtro aceita leitura valida
+ok: filtro rejeita NaN
+ok: filtro trava umidade em 100%
+ok: resumo contem o nivel de alerta
+ok: nome do nivel ATENCAO
+
+19/19 testes passaram.
+```
+
 ## Firmware ESP32
 
 1. Copie `src/clima.hpp` para a pasta de `firmware/esp32_clima.ino` (mesma pasta do sketch).
